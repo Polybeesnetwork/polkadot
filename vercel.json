@@ -1,0 +1,4 @@
+{
+  "buildCommand": "mkdir -p public/static && cp static/index.html public/index.html && cp static/app.js static/style.css public/static/",
+  "outputDirectory": "public"
+}

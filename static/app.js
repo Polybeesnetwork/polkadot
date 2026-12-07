@@ -25,7 +25,7 @@ $('refine').addEventListener('click', async () => {
   if(draft.value.trim().length<30){$('message').textContent='Please enter at least 30 characters of draft text.';return;}
   const btn=$('refine'); btn.disabled=true; btn.firstChild.textContent='Refining your draft… '; $('copy').disabled=true;
   try {
-    const response=await fetch('/api/refine',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:draft.value,discipline:$('discipline').value,intensity:document.querySelector('input[name=intensity]:checked').value,terms:$('terms').value.split(',').map(x=>x.trim()).filter(Boolean)})});
+    const response=await fetch('/api/refine',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:draft.value,discipline:$('discipline').value,academic_style:$('academic-style').value,intensity:document.querySelector('input[name=intensity]:checked').value,terms:$('terms').value.split(',').map(x=>x.trim()).filter(Boolean)})});
     const data=await response.json(); if(!response.ok) throw new Error(typeof data.detail==='string'?data.detail:'Unable to process this draft.');
     lastResult=data.refined; $('details').hidden=false; showDiff(data.original,data.refined); $('copy').disabled=false;
     $('result-meta').textContent=`Similarity ${Math.round(data.similarity*100)}% · ${data.locked_count} protected spans`;
@@ -34,4 +34,4 @@ $('refine').addEventListener('click', async () => {
   } catch(e){$('message').textContent=e.message || 'Something went wrong. Please try again.';}
   finally{btn.disabled=false;btn.firstChild.textContent='Refine my draft ';}
 });
-fetch('/api/status').then(r=>r.json()).then(s=>{if(!s.editor_configured || !s.similarity_ready) $('message').textContent='Setup needed: configure the editorial model and local similarity model before refining. See the README.';}).catch(()=>{$('message').textContent='Could not check server status.'});
+fetch('/api/status').then(r=>r.json()).then(s=>{if(!s.editor_configured || !s.similarity_ready) { $('message').textContent='Setup needed: configure the editorial model and local similarity model before refining. See the README.'; $('refine').disabled=true; }}).catch(()=>{$('message').textContent='Interface preview only: the editing backend and models are not connected. Refinement is unavailable.'; $('refine').disabled=true;});

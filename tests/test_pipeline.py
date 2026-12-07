@@ -43,3 +43,53 @@ def test_reference_filter(tmp_path):
     f.write_text('[{"discipline":"economics","year":2020,"title":"A","url":"https://example.org","excerpt":"Text","license":"CC BY"},{"discipline":"economics","year":2022,"title":"B","url":"https://example.org","excerpt":"Text","license":"CC BY"}]')
     assert len(references('economics', str(f))) == 1
     assert references('general', str(f)) == []
+
+
+def test_academic_style_is_passed_to_each_attempt():
+    seen = []
+    def generator(text, discipline, intensity, refs, feedback, academic_style):
+        seen.append((academic_style, feedback))
+        return text if len(seen) > 1 else text.replace('⟦LOCK_0000⟧', '')
+    result = refine('There were 12 samples in the analysis.', 'general', 'deep', [], Model(),
+                    generator=generator, academic_style='academic-formal')
+    assert [x[0] for x in seen] == ['academic-formal', 'academic-formal']
+    assert seen[1][1]
+    assert result['academic_style'] == 'academic-formal'
+
+
+def test_prompt_calibrates_style_even_with_deep_rewrite(monkeypatch):
+    import json
+    from app.pipeline import generate
+    monkeypatch.setenv('EDITOR_API_BASE', 'https://example.test/v1')
+    monkeypatch.setenv('EDITOR_MODEL', 'example-model')
+    class Response:
+        def __enter__(self): return self
+        def __exit__(self, *args): pass
+        def read(self): return b'{"choices":[{"message":{"content":"Edited text"}}]}'
+    def fake_urlopen(req, timeout):
+        payload = json.loads(req.data)
+        prompt = payload['messages'][0]['content']
+        assert 'university student assignment' in prompt
+        assert 'Do not elevate the text to expert or journal-level prose' in prompt
+        assert 'without adding or omitting claims' in prompt
+        return Response()
+    monkeypatch.setattr('app.pipeline.request.urlopen', fake_urlopen)
+    assert generate('Draft text', 'general', 'deep', []) == 'Edited text'
+
+
+def test_psychology_guidance_reaches_editor(monkeypatch):
+    import json
+    from app.pipeline import generate
+    monkeypatch.setenv('EDITOR_API_BASE', 'https://example.test/v1')
+    monkeypatch.setenv('EDITOR_MODEL', 'example-model')
+    class Response:
+        def __enter__(self): return self
+        def __exit__(self, *args): pass
+        def read(self): return b'{"choices":[{"message":{"content":"Edited text"}}]}'
+    def fake_urlopen(req, timeout):
+        messages = json.loads(req.data)['messages']
+        assert 'psychological constructs' in messages[0]['content']
+        assert 'Discipline: psychology' in messages[1]['content']
+        return Response()
+    monkeypatch.setattr('app.pipeline.request.urlopen', fake_urlopen)
+    assert generate('A psychology draft', 'psychology', 'light', []) == 'Edited text'

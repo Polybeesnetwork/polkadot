@@ -37,8 +37,9 @@ app.mount('/static', StaticFiles(directory=ROOT / 'static'), name='static')
 
 class RefineRequest(BaseModel):
     text: str = Field(min_length=30, max_length=12000)
-    discipline: Literal['computer-science', 'biomedicine', 'economics', 'general'] = 'general'
+    discipline: Literal['general', 'medicine', 'biomedicine', 'psychology', 'psychiatry', 'nursing', 'public-health', 'pharmacy', 'dentistry', 'computer-science', 'economics'] = 'general'
     intensity: Literal['light', 'deep'] = 'light'
+    academic_style: Literal['academic-clear', 'academic-formal', 'academic-explanatory'] = 'academic-clear'
     terms: list[str] = Field(default_factory=list, max_length=50)
 
 @app.get('/')
@@ -56,7 +57,7 @@ async def edit(body: RefineRequest):
     if not body.text.strip():
         raise HTTPException(422, 'Please enter a draft.')
     try:
-        return await run_in_threadpool(refine, body.text, body.discipline, body.intensity, body.terms, state['model'], state['nlp'])
+        return await run_in_threadpool(refine, body.text, body.discipline, body.intensity, body.terms, state['model'], state['nlp'], academic_style=body.academic_style)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     except RuntimeError as exc:
