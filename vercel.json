@@ -1,6 +1,3 @@
 {
-  "framework": "fastapi",
-  "functions": {
-    "app/main.py": { "includeFiles": "{static/**,data/**}" }
-  }
+  "framework": "fastapi"
 }
