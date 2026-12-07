@@ -1,3 +1,7 @@
 {
-  "framework": "fastapi"
+  "version": 2,
+  "builds": [
+    { "src": "api/index.py", "use": "@vercel/python", "config": { "includeFiles": ["static/**", "data/**"] } }
+  ],
+  "routes": [{ "src": "/(.*)", "dest": "/api/index.py" }]
 }
