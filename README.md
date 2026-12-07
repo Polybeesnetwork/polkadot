@@ -9,7 +9,7 @@ Requires Python 3.10+ and an OpenAI-compatible chat-completions endpoint. Instal
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-local-models.txt
 # Download once, in a network-enabled environment; use a model appropriate to your language/domain.
 python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')"
 export SIMILARITY_MODEL=sentence-transformers/all-MiniLM-L6-v2
@@ -34,6 +34,15 @@ The configured editorial provider receives the draft (with detected spans masked
 
 Original writing-guidance notes are in [docs/panduan-penulisan.md](docs/panduan-penulisan.md). This project draws conceptual inspiration from [StealthHumanizer](https://github.com/Polybeesnetwork/StealthHumanizer), [untell](https://github.com/Polybeesnetwork/untell), [humanizer-skill](https://github.com/Aboudjem/humanizer-skill) and [humanize](https://github.com/harshaneel/humanize). No source code or excerpts from them are bundled.
 
-## Vercel interface preview
+## Vercel deployment
 
-`vercel.json` builds a **static interface preview only**, not the Python API. Refinement is disabled in this preview. To enable editing, host and secure the FastAPI backend with a configured editorial provider and similarity model, then deploy a same-origin API proxy to it. Never expose model credentials in browser code.
+The Vercel configuration deploys FastAPI and the UI together. The lightweight `requirements.txt` excludes local ML models. Configure these server-side environment variables in the Vercel dashboard for the intended environment, then redeploy:
+
+- `EDITOR_API_BASE`: OpenAI-compatible API base URL, ending in `/v1`.
+- `EDITOR_MODEL`: a chat-completions model supported by that provider.
+- `EDITOR_API_KEY`: provider key if required (mark sensitive).
+- `EMBEDDING_API_BASE`: OpenAI-compatible embedding API base URL, ending in `/v1`.
+- `EMBEDDING_MODEL`: a suitable embedding model supported by that provider.
+- `EMBEDDING_API_KEY`: embedding provider key if required (mark sensitive).
+
+Use HTTPS endpoints from trusted providers. The editorial provider receives the masked draft and the embedding provider receives the full original and revised drafts. Never put API keys in frontend code or submit sensitive text without authorization. Providers may bill for usage. The remote model path is configured at startup and validates each candidate; malformed responses or outages fail closed. Endpoint configuration is not a live health check. Similarity remains an imperfect signal: it does not guarantee semantic preservation. Use Vercel deployment protection or add authentication and rate limits before exposing a deployment publicly.

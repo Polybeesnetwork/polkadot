@@ -1,0 +1,4 @@
+-r requirements.txt
+numpy>=1.26,<3
+sentence-transformers>=3,<6
+spacy>=3.7,<4

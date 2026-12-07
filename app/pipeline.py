@@ -62,7 +62,7 @@ def restore(candidate: str, locked: Locked) -> str:
     return candidate
 
 
-def references(discipline: str, corpus_path: str = 'data/references.json') -> list[dict]:
+def references(discipline: str, corpus_path: str = str(Path(__file__).resolve().parent.parent / 'data/references.json')) -> list[dict]:
     """Select only explicitly curated, documented pre-2022 excerpts; no invented sources."""
     try:
         entries = json.loads(Path(corpus_path).read_text(encoding='utf-8'))
@@ -136,6 +136,8 @@ def validate_numbers(original: str, candidate: str) -> None:
 
 
 def cosine_similarity(original: str, candidate: str, model) -> float:
+    if hasattr(model, 'similarity'):
+        return model.similarity(original, candidate)
     vectors = model.encode([original, candidate], normalize_embeddings=True)
     return float(vectors[0] @ vectors[1])
 

@@ -93,3 +93,26 @@ def test_psychology_guidance_reaches_editor(monkeypatch):
         return Response()
     monkeypatch.setattr('app.pipeline.request.urlopen', fake_urlopen)
     assert generate('A psychology draft', 'psychology', 'light', []) == 'Edited text'
+
+
+def test_remote_embedding_similarity_and_fail_closed(monkeypatch):
+    import json
+    from app.embeddings import RemoteEmbeddings
+    responses = [
+        {'data': [{'index': 1, 'embedding': [1, 0]}, {'index': 0, 'embedding': [1, 0]}]},
+        {'data': [{'index': 0, 'embedding': [0, 0]}, {'index': 1, 'embedding': [1, 0]}]},
+    ]
+    class Response:
+        def __init__(self, data): self.data = data
+        def __enter__(self): return self
+        def __exit__(self, *args): pass
+        def read(self): return json.dumps(self.data).encode()
+    def fake_urlopen(req, timeout):
+        assert req.full_url == 'https://example.test/v1/embeddings'
+        assert json.loads(req.data)['input'] == ['original', 'rewrite']
+        return Response(responses.pop(0))
+    monkeypatch.setattr('app.embeddings.request.urlopen', fake_urlopen)
+    model = RemoteEmbeddings('https://example.test/v1', 'model')
+    assert model.similarity('original', 'rewrite') == 1
+    with pytest.raises(RuntimeError, match='similarity service'):
+        model.similarity('original', 'rewrite')
